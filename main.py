@@ -2,7 +2,7 @@ import os
 import argparse
 from dotenv import load_dotenv
 from google import genai
-from google.genai import errors
+from google.genai import errors, types
 from metadata import UsageLog
 
 
@@ -15,10 +15,22 @@ client = genai.Client(api_key=api_key)
 ai_model = "gemini-2.5-flash"
 usage = UsageLog()
 
+parser = argparse.ArgumentParser(description="Chatbot")
+parser.add_argument("user_prompt", type=str, help="User prompt")
+parser.add_argument("--verbose", action="store_true", help="Enable verbose output")
+args = parser.parse_args()
+
+def verbose(text:str):
+    if args.verbose is False:
+        return
+    print(text)
+
 def prompt(content:str):
-    print(f"Sent: {content}")
+    verbose(f"User prompt: {content}")
+    messages = [types.Content(role="user", parts=[types.Part(text=content)])]
     try:
-        resp = client.models.generate_content(model=ai_model, contents=content)
+        resp = client.models.generate_content(
+            model=ai_model, contents=messages)
     except errors.APIError as e:
         print(e.code)
         print(e.message)
@@ -26,14 +38,11 @@ def prompt(content:str):
     if resp.usage_metadata is None:
         raise RuntimeError("Failed API request.")
     print(f"Gemini: {resp.text}")
-    print(f"Prompt tokens: {resp.usage_metadata.prompt_token_count}")
-    print(f"Response tokens: {resp.usage_metadata.candidates_token_count}")
+    verbose(f"Prompt tokens: {resp.usage_metadata.prompt_token_count}")
+    verbose(f"Response tokens: {resp.usage_metadata.candidates_token_count}")
     usage.log(resp)
 
 def main():
-    parser = argparse.ArgumentParser(description="Chatbot")
-    parser.add_argument("user_prompt", type=str, help="User prompt")
-    args = parser.parse_args()
     # Now we can access `args.user_prompt`
     prompt(args.user_prompt)
     
