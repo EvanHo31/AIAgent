@@ -1,19 +1,21 @@
-import json
+import textwrap
 from pathlib import Path
 from datetime import datetime
 from pydantic import BaseModel, ValidationError
 from google.genai import types
 
+
 class Metadata(BaseModel):
     total_prompt_used:int = 0 
     total_response_used:int = 0
     usage_count:int = 0
+    last_response:str = ""
     last_prompt_tokens:int = 0
     last_response_tokens:int = 0
     last_timestamp:str = None
     last_metadata:types.GenerateContentResponse = types.GenerateContentResponse()
 
-class MetadataLog():
+class UsageLog():
     def __init__(self):
         self.__filename = "metadata.json"
         self.data = Metadata()
@@ -28,16 +30,22 @@ class MetadataLog():
         self.data.last_metadata = resp
         self.data.last_timestamp = datetime.now().isoformat()
         if resp.usage_metadata is None:
-            print("[Warning] No usage metadata is found.")
+            print("[Warning] No usage metadata is found")
             self.data.last_prompt_tokens = 0
             self.data.last_response_tokens = 0
+            self.data.last_response = "[Error] No usage metadata is found"
         else:
+            self.data.last_response = self.__wrap_text(resp.text)
             self.data.last_prompt_tokens = resp.usage_metadata.prompt_token_count
             self.data.last_response_tokens = resp.usage_metadata.candidates_token_count
             self.data.usage_count += 1
             self.data.total_prompt_used += self.data.last_prompt_tokens
             self.data.total_response_used += self.data.last_response_tokens
         self.write()
+
+    def __wrap_text(text:str, maxchar:int = 120):
+        lines = textwrap.wrap(text, maxchar)
+        return '\n'.join(lines)
     
     def clear(self):
         self.data = Metadata()
@@ -63,11 +71,19 @@ class MetadataLog():
                 return e
             f.close()
 
-def main():
+def test_usagelog():
     resp = types.GenerateContentResponse()
-
-    metadata = MetadataLog()
+    metadata = UsageLog()
     metadata.log(resp)
-    
+
+def test_wraptext():
+    text = "Boot.dev excels as a learning platform for backend development by offering a highly practical, project-based curriculum that deeply emphasizes core computer science fundamentals like data structures, algorithms, and system design, utilizing languages such as Python and Go. Its interactive, gamified environment provides immediate feedback on coding challenges, fostering a hands-on learning experience that builds a robust understanding beyond just frameworks, effectively preparing students for real-world technical interviews and successful careers in backend engineering."
+    wrapped = textwrap.wrap(text, width=120)
+    print('\n'.join(wrapped))
+
+def main():
+    test_wraptext()
+
+
 if __name__ == "__main__":
     main()
