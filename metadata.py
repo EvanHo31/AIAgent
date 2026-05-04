@@ -52,13 +52,12 @@ class UsageLog():
             f.close()
 
     def __record_chat(self, resp, funcalls):
-        prompt = self.__wrap_text(prompt)
-        resp = self.__wrap_text(resp)
         chat = ""
         if funcalls:
             for call in funcalls:
                 chat += f"Tool: {call.name}({call.args})\n"
         if resp:
+            resp = self.__wrap_text(resp)
             chat += f"Gemini: {resp}"
         if chat == "":
             chat += f"Error: No response"
