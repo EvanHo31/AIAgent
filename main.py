@@ -1,4 +1,5 @@
 import os
+import argparse
 from dotenv import load_dotenv
 from google import genai
 from google.genai import errors
@@ -30,7 +31,11 @@ def prompt(content:str):
     usage.log(resp)
 
 def main():
-    prompt("Why is Boot.dev such a great place to learn backend development? Use one paragraph maximum.")
+    parser = argparse.ArgumentParser(description="Chatbot")
+    parser.add_argument("user_prompt", type=str, help="User prompt")
+    args = parser.parse_args()
+    # Now we can access `args.user_prompt`
+    prompt(args.user_prompt)
     
     
 
