@@ -1,19 +1,19 @@
 import os
 from config import MAX_CHARS
-from misc import valid_dir
+from misc import resolve_dir
 
 def get_file_content(working_directory, file_path):
-    if type(file_path) is not str:
+    try:
+        target_file = resolve_dir(working_directory, file_path)
+    except ValueError:
         return f"Error: file_path must be str"
-    
-    working_directory = os.path.abspath(working_directory)
-    target_file = os.path.normpath(os.path.join(working_directory, file_path))
+    except Exception as e:
+        if "Not permitted" in str(e):
+            return f'Error: Cannot read "{file_path}" as it is outside the permitted working directory'
+        return f"Error: {e}"
+
     if not os.path.isfile(target_file):
         return f'Error: File not found or is not a regular file: "{file_path}"'
-
-    is_target_file = os.path.commonpath([working_directory, target_file]) == working_directory
-    if not is_target_file or not valid_dir(target_file):
-        return f'Error: Cannot read "{file_path}" as it is outside the permitted working directory'
 
     with open(target_file, 'r') as f:
         file_content = f.read(MAX_CHARS)
