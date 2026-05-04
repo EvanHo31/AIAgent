@@ -1,4 +1,5 @@
 import os
+from misc import valid_dir
 
 def get_files_info(working_directory:str, directory:str="."):
     if type(directory) is not str:
@@ -14,6 +15,8 @@ def get_files_info(working_directory:str, directory:str="."):
     dirs:list[str] = os.listdir(target_dir)
     files_info = ""
     for dir in dirs:
+        if not valid_dir(dir):
+            continue
         path = os.path.join(target_dir, dir)
         size = os.path.getsize(path)
         is_dir = os.path.isdir(path)
