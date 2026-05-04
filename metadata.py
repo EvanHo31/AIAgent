@@ -18,8 +18,10 @@ class Metadata(BaseModel):
 class UsageLog():
     def __init__(self):
         self.__filename = "metadata.json"
+        self.__respfile = "response.txt"
         self.data = Metadata()
         self.filepath = Path(self.__filename)
+        self.resppath = Path(self.__respfile)
         self.create_file()
         if type(self.read()) is ValidationError:
             self.write()
@@ -33,17 +35,21 @@ class UsageLog():
             print("[Warning] No usage metadata is found")
             self.data.last_prompt_tokens = 0
             self.data.last_response_tokens = 0
-            self.data.last_response = "[Error] No usage metadata is found"
         else:
-            self.data.last_response = self.__wrap_text(resp.text)
             self.data.last_prompt_tokens = resp.usage_metadata.prompt_token_count
             self.data.last_response_tokens = resp.usage_metadata.candidates_token_count
             self.data.usage_count += 1
             self.data.total_prompt_used += self.data.last_prompt_tokens
             self.data.total_response_used += self.data.last_response_tokens
         self.write()
+        self.__record_resp(resp.text)
 
-    def __wrap_text(text:str, maxchar:int = 120):
+    def __record_resp(self, resp):
+        if resp is None:
+            resp = "[Error] No response"
+        self.resppath.write_text(self.__wrap_text(resp))
+
+    def __wrap_text(self, text:str, maxchar:int = 120):
         lines = textwrap.wrap(text, maxchar)
         return '\n'.join(lines)
     
@@ -54,6 +60,7 @@ class UsageLog():
     
     def create_file(self):
         self.filepath.touch(exist_ok=True)
+        self.resppath.touch(exist_ok=True)
     
     def write(self):
         json_content = self.data.model_dump_json(indent=2)
