@@ -1,5 +1,6 @@
 import os
 import argparse
+from config import MAX_LOOP
 from dotenv import load_dotenv
 from google import genai
 from google.genai import errors, types
@@ -27,9 +28,7 @@ def verbose(text:str):
         return
     print(text)
 
-def prompt(content:str):
-    verbose(f"User prompt: {content}")
-    messages = [types.Content(role="user", parts=[types.Part(text=content)])]
+def generate(messages:list[types.Content]=[]):
     try:
         resp = client.models.generate_content(
             model=ai_model, 
@@ -42,13 +41,16 @@ def prompt(content:str):
     except errors.APIError as e:
         print(e.code)
         print(e.message)
-        return
+        exit(e.code)
     if resp.usage_metadata is None:
         raise RuntimeError("Failed API request.")
-    
+    return resp
+
+def handle_function_call(calls:list[types.FunctionCall]):
     # list calling functions
-    if resp.function_calls:
-        for function_call in resp.function_calls:
+    results = []
+    if calls:
+        for function_call in calls:
             func_result = call_function(function_call, is_verbose)
             if func_result.parts is None:
                 raise Exception("Something went wrong during function call, result missing [parts]")
@@ -56,19 +58,32 @@ def prompt(content:str):
                 raise Exception("Something went wrong during function call, result missing [function_response]")
             if func_result.parts[0].function_response.response is None:
                 raise Exception("Something went wrong during function call, result missing [function_response.response]")
-            
+            results.extend(func_result.parts)
             verbose(f"-> {func_result.parts[0].function_response.response}")
-
-    print(f"Gemini: {resp.text}")
-    verbose(f"Prompt tokens: {resp.usage_metadata.prompt_token_count}")
-    verbose(f"Response tokens: {resp.usage_metadata.candidates_token_count}")
-    usage.log( content, resp)
+    return results
 
 def main():
-    # Now we can access `args.user_prompt`
-    prompt(args.user_prompt)
+    prompt = args.user_prompt
+    usage.log_prompt(prompt)
+    verbose(f"User prompt: {prompt}")
+    messages = [types.Content(role="user", parts=[types.Part(text=prompt)])]
+    for count in range(MAX_LOOP):
+        resp = generate(messages)
+        if resp.candidates:
+            messages.extend([x.content for x in resp.candidates])
+        results = handle_function_call(resp.function_calls)
+        messages.append(types.Content(role="user", parts=results))
     
+        verbose(f"Prompt tokens: {resp.usage_metadata.prompt_token_count}")
+        verbose(f"Response tokens: {resp.usage_metadata.candidates_token_count}")
+        usage.log(resp)
+        if resp.text:
+            print(f"Gemini: {resp.text}")
+            break
     
-
+    if count >= MAX_LOOP:
+        print("Error: Maximum prompt loop reached")
+        exit(1)
+    
 if __name__ == "__main__":
     main()
