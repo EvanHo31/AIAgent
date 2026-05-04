@@ -1,6 +1,30 @@
 import os
 import subprocess
 from misc import resolve_dir
+from google.genai import types
+
+schema_run_python_file = types.FunctionDeclaration(
+    name="run_python_file",
+    description="Run a python file in a specified directory relative to the working directory, returns string output",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        required=["file_path"],
+        properties={
+            "file_path": types.Schema(
+                type=types.Type.STRING,
+                description="File path to the target python file, relative to the working directory",
+            ),
+            "args": types.Schema(
+                type=types.Type.ARRAY,
+                description="List of arguments to be passed to the executing python file, default is None",
+                items=types.Schema(
+                    type=types.Type.STRING,
+                    description="Individual argument to be passed to the executing python file"
+                )
+            )
+        },
+    ),
+)
 
 
 def run_python_file(working_directory, file_path, args=None):
