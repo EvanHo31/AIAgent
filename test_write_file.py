@@ -6,6 +6,6 @@ def test(dir, file, content):
     resp = write_file(dir, file, content)
     print(resp)
 
-test("calculator", "lorem.txt", "wait, this isn't lorum ipsum")
+test("calculator", "lorem.txt", "wait, this isn't lorem ipsum")
 test("calculator", "pkg/morelorem.txt", "lorem ipsum dolor sit amet")
 test("calculator", "/tmp/temp.txt", "this should not be allowed")

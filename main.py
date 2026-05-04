@@ -5,7 +5,7 @@ from google import genai
 from google.genai import errors, types
 from metadata import UsageLog
 from prompts import system_prompt
-from functions.call_function import available_functions
+from functions.call_function import available_functions, call_function
 
 load_dotenv()
 api_key = os.environ.get("GEMINI_API_KEY")
@@ -26,9 +26,6 @@ def verbose(text:str):
     if not is_verbose:
         return
     print(text)
-
-def is_verbose()->bool:
-    return args.verbose
 
 def prompt(content:str):
     verbose(f"User prompt: {content}")
@@ -52,8 +49,15 @@ def prompt(content:str):
     # list calling functions
     if resp.function_calls:
         for function_call in resp.function_calls:
-            line = f"Calling function: {function_call.name}({function_call.args})"
-            print(line)
+            func_result = call_function(function_call, is_verbose)
+            if func_result.parts is None:
+                raise Exception("Something went wrong during function call, result missing [parts]")
+            if func_result.parts[0].function_response is None:
+                raise Exception("Something went wrong during function call, result missing [function_response]")
+            if func_result.parts[0].function_response.response is None:
+                raise Exception("Something went wrong during function call, result missing [function_response.response]")
+            
+            verbose(f"-> {func_result.parts[0].function_response.response}")
 
     print(f"Gemini: {resp.text}")
     verbose(f"Prompt tokens: {resp.usage_metadata.prompt_token_count}")
