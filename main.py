@@ -2,6 +2,7 @@ import os
 from dotenv import load_dotenv
 from google import genai
 from google.genai import errors
+from metadata import MetadataLog
 
 
 load_dotenv()
@@ -11,6 +12,7 @@ if api_key is None:
 
 client = genai.Client(api_key=api_key)
 ai_model = "gemini-2.5-flash"
+metadata = MetadataLog()
 
 def prompt(content:str):
     print(f"Sent: {content}")
@@ -21,6 +23,9 @@ def prompt(content:str):
         print(e.message)
         return
     print(f"Gemini: {resp.text}")
+    print(f"Prompt tokens: {resp.usage_metadata.prompt_token_count}")
+    print(f"Response tokens: {resp.usage_metadata.candidates_token_count}")
+    metadata.log(resp)
 
 def main():
     prompt("Why is Boot.dev such a great place to learn backend development? Use one paragraph maximum.")
