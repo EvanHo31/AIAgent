@@ -28,7 +28,7 @@ class UsageLog():
             print(f"Overwriting {self.__filename}")
         print(f"Metadata logging is ready. Last used: {self.data.last_timestamp}")
     
-    def log(self, prompt, resp:types.GenerateContentResponse):
+    def log(self, resp:types.GenerateContentResponse):
         self.data.last_metadata = resp
         self.data.last_timestamp = datetime.now().isoformat()
         if resp.usage_metadata is None:
@@ -42,18 +42,27 @@ class UsageLog():
             self.data.total_prompt_used += self.data.last_prompt_tokens
             self.data.total_response_used += self.data.last_response_tokens
         self.write()
-        self.__record_chat(prompt, resp.text, resp.function_calls)
+        self.__record_chat(resp.text, resp.function_calls)
+    
+    def log_prompt(self, message):
+        message = self.__wrap_text(message)
+        chat = f"\n-----------------\nUser: {message}\n"
+        with self.resppath.open('a') as f:
+            f.write(chat)
+            f.close()
 
-    def __record_chat(self, prompt, resp, funcalls):
-        if resp is None:
-            resp = "No response"
+    def __record_chat(self, resp, funcalls):
         prompt = self.__wrap_text(prompt)
         resp = self.__wrap_text(resp)
-        chat = f"\n-----------------\nUser: {prompt}\n"
+        chat = ""
         if funcalls:
             for call in funcalls:
-                chat += f"Calling function: {call.name}({call.args})\n"
-        chat += f"Gemini: {resp}"
+                chat += f"Tool: {call.name}({call.args})\n"
+        if resp:
+            chat += f"Gemini: {resp}"
+        if chat == "":
+            chat += f"Error: No response"
+        
         with self.resppath.open('a') as f:
             f.write(chat)
             f.close()
