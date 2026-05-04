@@ -42,14 +42,18 @@ class UsageLog():
             self.data.total_prompt_used += self.data.last_prompt_tokens
             self.data.total_response_used += self.data.last_response_tokens
         self.write()
-        self.__record_chat(prompt, resp.text)
+        self.__record_chat(prompt, resp.text, resp.function_calls)
 
-    def __record_chat(self, prompt, resp):
+    def __record_chat(self, prompt, resp, funcalls):
         if resp is None:
-            resp = "[Error] No response"
+            resp = "No response"
         prompt = self.__wrap_text(prompt)
         resp = self.__wrap_text(resp)
-        chat = f"\n-----------------\nUser: {prompt}\nGemini: {resp}"
+        chat = f"\n-----------------\nUser: {prompt}\n"
+        if funcalls:
+            for call in funcalls:
+                chat += f"Calling function: {call.name}({call.args})\n"
+        chat += f"Gemini: {resp}"
         with self.resppath.open('a') as f:
             f.write(chat)
             f.close()
