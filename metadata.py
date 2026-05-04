@@ -18,7 +18,7 @@ class Metadata(BaseModel):
 class UsageLog():
     def __init__(self):
         self.__filename = "metadata.json"
-        self.__respfile = "response.txt"
+        self.__respfile = "aichat.txt"
         self.data = Metadata()
         self.filepath = Path(self.__filename)
         self.resppath = Path(self.__respfile)
@@ -28,7 +28,7 @@ class UsageLog():
             print(f"Overwriting {self.__filename}")
         print(f"Metadata logging is ready. Last used: {self.data.last_timestamp}")
     
-    def log(self, resp:types.GenerateContentResponse):
+    def log(self, prompt, resp:types.GenerateContentResponse):
         self.data.last_metadata = resp
         self.data.last_timestamp = datetime.now().isoformat()
         if resp.usage_metadata is None:
@@ -42,12 +42,15 @@ class UsageLog():
             self.data.total_prompt_used += self.data.last_prompt_tokens
             self.data.total_response_used += self.data.last_response_tokens
         self.write()
-        self.__record_resp(resp.text)
+        self.__record_chat(prompt, resp.text)
 
-    def __record_resp(self, resp):
+    def __record_chat(self, prompt, resp):
         if resp is None:
             resp = "[Error] No response"
-        self.resppath.write_text(self.__wrap_text(resp))
+        prompt = self.__wrap_text(prompt)
+        resp = self.__wrap_text(resp)
+        chat = f"\n-----------------\nUser: {prompt}\nGemini: {resp}"
+        self.resppath.write_text(chat)
 
     def __wrap_text(self, text:str, maxchar:int = 120):
         lines = textwrap.wrap(text, maxchar)

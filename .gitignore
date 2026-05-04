@@ -9,6 +9,8 @@ wheels/
 # Virtual environments
 .venv
 .env
+
+# metadata
 metadata.json
-response.txt
 calculator/lorem.txt
+aichat.txt

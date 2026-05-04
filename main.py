@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import errors, types
 from metadata import UsageLog
-
+from prompts import system_prompt
 
 load_dotenv()
 api_key = os.environ.get("GEMINI_API_KEY")
@@ -30,7 +30,10 @@ def prompt(content:str):
     messages = [types.Content(role="user", parts=[types.Part(text=content)])]
     try:
         resp = client.models.generate_content(
-            model=ai_model, contents=messages)
+            model=ai_model, 
+            contents=messages,
+            config=types.GenerateContentConfig(system_instruction=system_prompt),
+            )
     except errors.APIError as e:
         print(e.code)
         print(e.message)
@@ -40,7 +43,7 @@ def prompt(content:str):
     print(f"Gemini: {resp.text}")
     verbose(f"Prompt tokens: {resp.usage_metadata.prompt_token_count}")
     verbose(f"Response tokens: {resp.usage_metadata.candidates_token_count}")
-    usage.log(resp)
+    usage.log( content, resp)
 
 def main():
     # Now we can access `args.user_prompt`
