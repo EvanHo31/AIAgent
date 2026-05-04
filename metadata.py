@@ -50,7 +50,9 @@ class UsageLog():
         prompt = self.__wrap_text(prompt)
         resp = self.__wrap_text(resp)
         chat = f"\n-----------------\nUser: {prompt}\nGemini: {resp}"
-        self.resppath.write_text(chat)
+        with self.resppath.open('a') as f:
+            f.write(chat)
+            f.close()
 
     def __wrap_text(self, text:str, maxchar:int = 120):
         lines = textwrap.wrap(text, maxchar)
